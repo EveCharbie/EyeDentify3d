@@ -647,66 +647,68 @@ class InterSaccadicEvent(BehaviorType):
         Parameters:
         ax: The matplotlib axis to plot on.
         """
-        max_d = max(np.nanmax(self.parameter_D), self.eta_d)
-        max_cd = max(np.nanmax(self.parameter_CD), self.eta_cd)
-        max_pd = max(np.nanmax(self.parameter_PD), self.eta_pd)
-        max_r = max(np.nanmax(self.parameter_R), self.eta_max_fixation)
-        for i_sequence, sequence in enumerate(self.criteria_sequences):
-            start = sequence[0]
-            end = sequence[-1]
+        if len(self.criteria_sequences) > 0:
+            max_d = max(np.nanmax(self.parameter_D), self.eta_d)
+            max_cd = max(np.nanmax(self.parameter_CD), self.eta_cd)
+            max_pd = max(np.nanmax(self.parameter_PD), self.eta_pd)
+            max_r = max(np.nanmax(self.parameter_R), self.eta_max_fixation)
+
+            for i_sequence, sequence in enumerate(self.criteria_sequences):
+                start = sequence[0]
+                end = sequence[-1]
+                ax.plot(
+                    np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
+                    np.array([self.parameter_D[i_sequence] / max_d, self.parameter_D[i_sequence] / max_d]),
+                    color="tab:red",
+                )
+                ax.plot(
+                    np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
+                    np.array([self.parameter_CD[i_sequence] / max_cd, self.parameter_CD[i_sequence] / max_cd]),
+                    color="tab:green",
+                )
+                ax.plot(
+                    np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
+                    np.array([self.parameter_PD[i_sequence] / max_pd, self.parameter_PD[i_sequence] / max_pd]),
+                    color="tab:blue",
+                )
+                ax.plot(
+                    np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
+                    np.array([self.parameter_R[i_sequence] / max_r, self.parameter_R[i_sequence] / max_r]),
+                    color="tab:orange",
+                )
+            # Add the labels
+            ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:red", label=r"Dispersion ($< \eta_D$)")
             ax.plot(
-                np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
-                np.array([self.parameter_D[i_sequence] / max_d, self.parameter_D[i_sequence] / max_d]),
+                np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
+                np.array([self.eta_d / max_d, self.eta_d / max_d]),
+                "--",
                 color="tab:red",
+                label=r"$\eta_D$ threshold = " + f"{self.eta_d:.2f}",
             )
+            ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:green", label=r"Consistent direction ($> \eta_{CD}$)")
             ax.plot(
-                np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
-                np.array([self.parameter_CD[i_sequence] / max_cd, self.parameter_CD[i_sequence] / max_cd]),
+                np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
+                np.array([self.eta_cd / max_cd, self.eta_cd / max_cd]),
+                "--",
                 color="tab:green",
+                label=r"$\eta_{CD}$ threshold = " + f"{self.eta_cd:.2f}",
             )
+            ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:blue", label=r"Positional displacement ($> \eta_{PD}$)")
             ax.plot(
-                np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
-                np.array([self.parameter_PD[i_sequence] / max_pd, self.parameter_PD[i_sequence] / max_pd]),
+                np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
+                np.array([self.eta_pd / max_pd, self.eta_pd / max_pd]),
+                "--",
                 color="tab:blue",
+                label=r"$\eta_{PD}$ threshold = " + f"{self.eta_pd:.2f}",
             )
+            ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:orange", label=r"Spatial range ($> \eta_{maxFix}$)")
             ax.plot(
-                np.array([self.data_object.time_vector[start], self.data_object.time_vector[end]]),
-                np.array([self.parameter_R[i_sequence] / max_r, self.parameter_R[i_sequence] / max_r]),
+                np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
+                np.array([self.eta_max_fixation / max_r, self.eta_max_fixation / max_r]),
+                "--",
                 color="tab:orange",
+                label=r"$\eta_{maxFix}$ threshold = " + f"{self.eta_max_fixation:.2f}",
             )
-        # Add the labels
-        ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:red", label=r"Dispersion ($< \eta_D$)")
-        ax.plot(
-            np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
-            np.array([self.eta_d / max_d, self.eta_d / max_d]),
-            "--",
-            color="tab:red",
-            label=r"$\eta_D$ threshold = " + f"{self.eta_d:.2f}",
-        )
-        ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:green", label=r"Consistent direction ($> \eta_{CD}$)")
-        ax.plot(
-            np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
-            np.array([self.eta_cd / max_cd, self.eta_cd / max_cd]),
-            "--",
-            color="tab:green",
-            label=r"$\eta_{CD}$ threshold = " + f"{self.eta_cd:.2f}",
-        )
-        ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:blue", label=r"Positional displacement ($> \eta_{PD}$)")
-        ax.plot(
-            np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
-            np.array([self.eta_pd / max_pd, self.eta_pd / max_pd]),
-            "--",
-            color="tab:blue",
-            label=r"$\eta_{PD}$ threshold = " + f"{self.eta_pd:.2f}",
-        )
-        ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:orange", label=r"Spatial range ($> \eta_{maxFix}$)")
-        ax.plot(
-            np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
-            np.array([self.eta_max_fixation / max_r, self.eta_max_fixation / max_r]),
-            "--",
-            color="tab:orange",
-            label=r"$\eta_{maxFix}$ threshold = " + f"{self.eta_max_fixation:.2f}",
-        )
 
     def plot(self, save_name: str = None, live_show: bool = True) -> plt.Figure:
         """
