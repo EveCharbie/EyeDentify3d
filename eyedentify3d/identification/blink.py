@@ -97,7 +97,7 @@ class BlinkEvent(BehaviorType):
         )
         axs[1].plot(
             self.data_object.time_vector,
-            self.data_object.right_eye_openness,
+            self.data_object.left_eye_openness,
             label="Left Eye Openness",
             color="tab:orange",
         )

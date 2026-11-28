@@ -127,6 +127,10 @@ class Data(ABC):
         Get the head angular velocity using a finite difference of the  .
         We keep both the Euler angles derivative in degrees/s and the filtered angular velocity norm.
         """
+        nb_frames = self.head_angles.shape[1]
+        if nb_frames < 3:
+            raise ValueError("The time vector should have at least 3 frames to compute angular velocity.")
+
         self.head_angular_velocity = centered_finite_difference(self.time_vector, self.head_angles)
         head_velocity_norm = np.linalg.norm(self.head_angular_velocity, axis=0)
         self.head_velocity_norm = filter_data(head_velocity_norm[np.newaxis, :])[0, :]

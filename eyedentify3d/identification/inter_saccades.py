@@ -302,7 +302,7 @@ class InterSaccadicEvent(BehaviorType):
                 p_values[i_idx] += [p_value]
 
         # The mean p-value for each timestamp is used for the coherence/incoherence classification
-        self.mean_p_values = np.array([np.nanmean(np.array(p)) for p in p_values])
+        self.mean_p_values = np.array([np.nanmean(np.array(p)) if len(p) > 0 else np.nan for p in p_values])
 
         incoherent_indices = np.where(self.mean_p_values <= self.eta_p)[0]
         incoherent_sequences = split_sequences(incoherent_indices)
