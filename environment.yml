@@ -7,11 +7,11 @@ dependencies:
   - numpy
   - scipy
   - matplotlib
-  - pandas
+  - pandas=2.3.1
   - pingouin
   - pytest
   - pytest-cov
   - codecov
   - black
-  - pandas
+  - rerun-sdk=0.21.0
 
