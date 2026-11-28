@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 from matplotlib import pyplot as plt
 
 from eyedentify3d import (
@@ -195,3 +196,71 @@ def test_split_close_to_end_produces_empty_data_segment():
     assert results["total_trial_duration"].iloc[0] == 0
     assert results["saccade_number"].iloc[0] == 0
     assert results["smooth_pursuit_number"].iloc[0] == 0
+
+
+def test_split_between_two_frames_produces_empty_data_segment():
+    """Test that two split timings falling between the same two frames produce an EmptyData segment.
+
+    When no event is happening at the split timings, the segment in between does not contain any frame. The
+    GazeBehaviorIdentifier must then build an EmptyData object for this segment (instead of crashing when looking for
+    the first frame of the segment), so that the results can still be collected.
+    """
+    current_path_file = Path(__file__).parent
+    data_file_path = f"{current_path_file}/../examples/data/HTC_Vive_Pro/TESTNA01_2D_Fist3.csv"
+
+    data_object = HtcViveProData(
+        data_file_path, error_type=ErrorType.PRINT, time_range=TimeRange(min_time=0, max_time=7.180)
+    )
+    identifier = _build_finalized_identifier(data_object)
+
+    # Find two consecutive frames that are not part of any event, so that there is no event at the split timings.
+    frames_in_an_event = np.zeros((data_object.nb_frames,), dtype=bool)
+    for sequence in identifier.all_good_sequences + identifier.invalid.sequences:
+        frames_in_an_event[sequence] = True
+    free_frames = np.where(~frames_in_an_event[:-1] & ~frames_in_an_event[1:])[0]
+    assert len(free_frames) > 0
+    i_frame = free_frames[0]
+
+    # Both split timings are between frames i_frame and i_frame + 1: the middle segment has no frame.
+    split_timings = [
+        data_object.time_vector[i_frame] + 0.2 * data_object.dt,
+        data_object.time_vector[i_frame] + 0.4 * data_object.dt,
+    ]
+    segments = identifier.split(split_timings, event_at_split_handling=ErrorType.PRINT)
+
+    assert len(segments) == 3
+    before_split, between_splits, after_split = segments
+
+    # The segments on each side of the splits hold the trial data and are regular (non-empty) segments.
+    assert isinstance(before_split.data_object, ReducedData)
+    assert isinstance(after_split.data_object, ReducedData)
+
+    # The segment between the two splits does not contain any frame and is therefore backed by EmptyData.
+    assert isinstance(between_splits.data_object, EmptyData)
+    assert between_splits.data_object.nb_frames == 0
+    assert between_splits.fast_frame_indices.shape == (0,)
+
+    # Collecting the results on the empty segment must work and report empty metrics.
+    results = between_splits.get_results(participant_id="TESTNA01", trial_id="2D_Fist3")
+    assert results["mean_head_velocity_norm"].iloc[0] is None
+    assert results["total_trial_duration"].iloc[0] == 0
+    assert results["saccade_number"].iloc[0] == 0
+    assert results["fixation_number"].iloc[0] == 0
+    assert results["smooth_pursuit_number"].iloc[0] == 0
+
+
+def test_split_empty_data_segment():
+    """Test that split of EmptyData segment spits back EmptyDatas"""
+    data_object = EmptyData()
+    identifier = GazeBehaviorIdentifier(data_object)
+    identifier.finalize()
+
+    segments = identifier.split([1, 2], event_at_split_handling=ErrorType.PRINT)
+
+    assert len(segments) == 3
+    before_split, between_splits, after_split = segments
+
+    # The segments on each side of the splits hold the trial data and are regular (non-empty) segments.
+    assert isinstance(before_split.data_object, EmptyData)
+    assert isinstance(between_splits.data_object, EmptyData)
+    assert isinstance(after_split.data_object, EmptyData)
