@@ -105,4 +105,6 @@ class BehaviorType(ABC):
         """
         Plot the event sequences.
         """
-        raise RuntimeError("Plot is not available because the behavior type has not been detected on the GazeBehaviorIdentifier, yet. Please call gaze_behavior_identifier.detect_[...]_sequences() first.")
+        raise RuntimeError(
+            "Plot is not available because the behavior type has not been detected on the GazeBehaviorIdentifier, yet. Please call gaze_behavior_identifier.detect_[...]_sequences() first."
+        )

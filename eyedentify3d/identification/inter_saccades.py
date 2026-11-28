@@ -685,7 +685,9 @@ class InterSaccadicEvent(BehaviorType):
                 color="tab:red",
                 label=r"$\eta_D$ threshold = " + f"{self.eta_d:.2f}",
             )
-            ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:green", label=r"Consistent direction ($> \eta_{CD}$)")
+            ax.plot(
+                np.array([0, 0]), np.array([0, 0]), color="tab:green", label=r"Consistent direction ($> \eta_{CD}$)"
+            )
             ax.plot(
                 np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
                 np.array([self.eta_cd / max_cd, self.eta_cd / max_cd]),
@@ -693,7 +695,9 @@ class InterSaccadicEvent(BehaviorType):
                 color="tab:green",
                 label=r"$\eta_{CD}$ threshold = " + f"{self.eta_cd:.2f}",
             )
-            ax.plot(np.array([0, 0]), np.array([0, 0]), color="tab:blue", label=r"Positional displacement ($> \eta_{PD}$)")
+            ax.plot(
+                np.array([0, 0]), np.array([0, 0]), color="tab:blue", label=r"Positional displacement ($> \eta_{PD}$)"
+            )
             ax.plot(
                 np.array([self.data_object.time_vector[0], self.data_object.time_vector[-1]]),
                 np.array([self.eta_pd / max_pd, self.eta_pd / max_pd]),

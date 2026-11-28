@@ -501,9 +501,15 @@ class GazeBehaviorIdentifier:
             ("Blink", self.blink.sequences if isinstance(self.blink, BlinkEvent) else []),
             ("Invalid", self.invalid.sequences if isinstance(self.invalid, InvalidEvent) else []),
             ("Saccade", self.saccade.sequences if isinstance(self.saccade, SaccadeEvent) else []),
-            ("Visual scanning", self.visual_scanning.sequences if isinstance(self.visual_scanning, VisualScanningEvent) else []),
+            (
+                "Visual scanning",
+                self.visual_scanning.sequences if isinstance(self.visual_scanning, VisualScanningEvent) else [],
+            ),
             ("Fixation", self.fixation.sequences if isinstance(self.fixation, FixationEvent) else []),
-            ("Smooth pursuit", self.smooth_pursuit.sequences if isinstance(self.smooth_pursuit, SmoothPursuitEvent) else []),
+            (
+                "Smooth pursuit",
+                self.smooth_pursuit.sequences if isinstance(self.smooth_pursuit, SmoothPursuitEvent) else [],
+            ),
         ):
             for sequence in sequence_list:
                 beginning_time = time_vector[sequence[0]]
@@ -579,7 +585,9 @@ class GazeBehaviorIdentifier:
             reduced_gaze_behavior_identifier.inter_saccadic_sequences = InterSaccadicEvent(
                 reduced_data_object
             ).from_sequences(
-                get_sequences_in_range(self.data_object.time_vector, time_range, self.inter_saccadic_sequences.sequences)
+                get_sequences_in_range(
+                    self.data_object.time_vector, time_range, self.inter_saccadic_sequences.sequences
+                )
             )
 
             # Fixation
@@ -789,9 +797,13 @@ class GazeBehaviorIdentifier:
         blink_results = self.blink.get_results() if isinstance(self.blink, BlinkEvent) else {}
         invalid_results = self.invalid.get_results() if isinstance(self.invalid, InvalidEvent) else {}
         saccade_results = self.saccade.get_results() if isinstance(self.saccade, SaccadeEvent) else {}
-        visual_scanning_results = self.visual_scanning.get_results() if isinstance(self.visual_scanning, VisualScanningEvent) else {}
+        visual_scanning_results = (
+            self.visual_scanning.get_results() if isinstance(self.visual_scanning, VisualScanningEvent) else {}
+        )
         fixation_results = self.fixation.get_results() if isinstance(self.fixation, FixationEvent) else {}
-        smooth_pursuit_results = self.smooth_pursuit.get_results() if isinstance(self.smooth_pursuit, SmoothPursuitEvent) else {}
+        smooth_pursuit_results = (
+            self.smooth_pursuit.get_results() if isinstance(self.smooth_pursuit, SmoothPursuitEvent) else {}
+        )
 
         if isinstance(self.data_object, EmptyData):
             head_velocity_norm = None

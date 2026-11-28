@@ -249,7 +249,6 @@ def test_split_between_two_frames_produces_empty_data_segment():
     assert results["smooth_pursuit_number"].iloc[0] == 0
 
 
-
 def test_split_empty_data_segment():
     """Test that split of EmptyData segment spits back EmptyDatas"""
     data_object = EmptyData()
