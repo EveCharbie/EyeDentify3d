@@ -1,9 +1,11 @@
+from pathlib import Path
+
 import pytest
 import numpy as np
 from unittest.mock import patch, MagicMock
 
 from eyedentify3d.data_parsers.abstract_data import Data, destroy_on_fail
-from eyedentify3d import ErrorType, TimeRange
+from eyedentify3d import ErrorType, TimeRange, HtcViveProData
 
 
 class MockData(Data):
@@ -207,3 +209,15 @@ def test_nb_frames_error():
         match=r"The nb_frames property can only be called after the time_vector has been set \(i.e., after the data objects has been instantiated\).",
     ):
         data.nb_frames
+
+
+def test_set_head_angular_velocity_not_enough_frames():
+    """Test that the head angular velocity cannot be computed when the trial has less than 3 frames"""
+    current_path_file = Path(__file__).parent
+    data_file_path = f"{current_path_file}/../examples/data/HTC_Vive_Pro/TESTNA01_2D_Fist3.csv"
+
+    # Keep only the first two frames of the trial (the first frames are at 0 and ~0.008 s)
+    time_range = TimeRange(min_time=0, max_time=0.01)
+
+    with pytest.raises(ValueError, match="The time vector should have at least 3 frames to compute angular velocity."):
+        HtcViveProData(data_file_path, error_type=ErrorType.PRINT, time_range=time_range)
