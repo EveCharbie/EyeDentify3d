@@ -43,8 +43,7 @@ recorded on a 2D plane, and the participant’s head is kept still.
 These algorithms are ill-suited for real-world mobile eye-tracking data (360°), as the gaze-vector origin and endpoint can
 move substantially due to head rotations, a challenge also present in head-mounted display systems used in virtual reality research.
 Additionally, eye-tracking researchers often rely on study-specific analysis pipelines, which leads to methodological
-discrepancies that impede cross-study comparison and the interpretation of results, ultimately limiting our
-An understanding of gaze behaviour-related phenomena.
+discrepancies that impede cross-study comparison and the interpretation of results [@Dorzapf:2024], ultimately limiting our understanding of gaze behaviour-related phenomena.
 To address this gap, we developed `EyeDentify3D`, an automated and modular pipeline for analyzing 360° eye-tracking data.
 
 # Statement of need
@@ -67,7 +66,7 @@ packages have been developed over the years.
 Most of the packages have focused primarily on the identification of fixations, either from fixed-screen eye-tracker data
 [@Krassanakis:2014] or mobile eye-tracker data [@West:2006; @Munn:2009].
 Some have extended their identification capabilities to include other behaviours such as saccades, blinks, and
-micro-saccades, although these have remained limited to fixed-screen eye-trackers [@Ghose:2020; @ berger:2012].
+micro-saccades, although these have remained limited to fixed-screen eye-trackers [@Ghose:2020; @berger:2012].
 Notably, none of the existing packages have included the identification of gaze behaviours in dynamic environments that
 involve large eye and head movements, such as smooth pursuit and visual scanning.
 Existing eye-tracking data analysis packages are designed for Cartesian coordinates [@Munn:2009] or areas of interest
