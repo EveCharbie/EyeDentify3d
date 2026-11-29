@@ -1,6 +1,7 @@
 from typing import Self
 from abc import ABC, abstractmethod
 import numpy as np
+import matplotlib.pyplot as plt
 
 from ..utils.sequence_utils import split_sequences, apply_minimal_duration
 
@@ -15,7 +16,6 @@ class BehaviorType(ABC):
         self.frame_indices: np.ndarray | None = None
         self.sequences: list[np.ndarray] = []
 
-    @abstractmethod
     def initialize(self):
         """
         Initialize the event detection.
@@ -100,3 +100,11 @@ class BehaviorType(ABC):
         The proportion of the time spent in events compared to the total time of the data object.
         """
         return self.total_duration() / self.data_object.trial_duration if self.nb_events() > 0 else 0.0
+
+    def plot(self, live_show: bool = True) -> plt.Figure:
+        """
+        Plot the event sequences.
+        """
+        raise RuntimeError(
+            "Plot is not available because the behavior type has not been detected on the GazeBehaviorIdentifier, yet. Please call gaze_behavior_identifier.detect_[...]_sequences() first."
+        )

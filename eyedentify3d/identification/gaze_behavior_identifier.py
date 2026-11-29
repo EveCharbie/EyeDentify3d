@@ -13,6 +13,7 @@ from ..utils.plot_utils import format_color_to_rgb
 from ..time_range import TimeRange
 from ..data_parsers.reduced_data import ReducedData
 from ..error_type import ErrorType
+from ..identification.behavior_type import BehaviorType
 from ..identification.invalid import InvalidEvent
 from ..identification.blink import BlinkEvent
 from ..identification.saccade import SaccadeEvent
@@ -42,13 +43,13 @@ class GazeBehaviorIdentifier:
         self.data_object = data_object
 
         # Extended attributes
-        self.blink: BlinkEvent = None
-        self.invalid: InvalidEvent = None
-        self.saccade: SaccadeEvent = None
-        self.visual_scanning: VisualScanningEvent = None
-        self.inter_saccadic_sequences: InterSaccadicEvent = None
-        self.fixation: FixationEvent = None
-        self.smooth_pursuit: SmoothPursuitEvent = None
+        self.blink: BlinkEvent = BehaviorType()
+        self.invalid: InvalidEvent = BehaviorType()
+        self.saccade: SaccadeEvent = BehaviorType()
+        self.visual_scanning: VisualScanningEvent = BehaviorType()
+        self.inter_saccadic_sequences: InterSaccadicEvent = BehaviorType()
+        self.fixation: FixationEvent = BehaviorType()
+        self.smooth_pursuit: SmoothPursuitEvent = BehaviorType()
         self.unavailable_indices: np.ndarray[int] = None
         self.fast_frame_indices: np.ndarray[bool] = None
         self._initialize_unavailable_indices()
@@ -107,19 +108,21 @@ class GazeBehaviorIdentifier:
         ----------
         eye_openness_threshold: The threshold for the eye openness to consider a blink event. Default is 0.5.
         """
-        self.blink = BlinkEvent(self.data_object, eye_openness_threshold)
-        self.blink.initialize()
-        self.remove_bad_frames(self.blink)
-        self.set_unavailable_frames(self.blink)
+        if not isinstance(self.data_object, EmptyData):
+            self.blink = BlinkEvent(self.data_object, eye_openness_threshold)
+            self.blink.initialize()
+            self.remove_bad_frames(self.blink)
+            self.set_unavailable_frames(self.blink)
 
     def detect_invalid_sequences(self):
         """
         Detects invalid sequences in the data object.
         """
-        self.invalid = InvalidEvent(self.data_object)
-        self.invalid.initialize()
-        self.remove_bad_frames(self.invalid)
-        self.set_unavailable_frames(self.invalid)
+        if not isinstance(self.data_object, EmptyData):
+            self.invalid = InvalidEvent(self.data_object)
+            self.invalid.initialize()
+            self.remove_bad_frames(self.invalid)
+            self.set_unavailable_frames(self.invalid)
 
     def detect_saccade_sequences(
         self,
@@ -142,16 +145,17 @@ class GazeBehaviorIdentifier:
             a saccade. Default is 5, meaning that the eye angular velocity must be larger than 5 times the rolling
             median to be considered a saccade.
         """
-        self.saccade = SaccadeEvent(
-            self.data_object,
-            self.unavailable_indices,
-            min_acceleration_threshold,
-            nb_acceleration_frames,
-            velocity_window_size,
-            velocity_factor,
-        )
-        self.saccade.initialize()
-        self.set_unavailable_frames(self.saccade)
+        if not isinstance(self.data_object, EmptyData):
+            self.saccade = SaccadeEvent(
+                self.data_object,
+                self.unavailable_indices,
+                min_acceleration_threshold,
+                nb_acceleration_frames,
+                velocity_window_size,
+                velocity_factor,
+            )
+            self.saccade.initialize()
+            self.set_unavailable_frames(self.saccade)
 
     def detect_visual_scanning_sequences(self, min_velocity_threshold: float = 100, minimal_duration: float = 0.040):
         """
@@ -163,23 +167,24 @@ class GazeBehaviorIdentifier:
             event, in deg/s. Default is 100 deg/s.
         minimal_duration: The minimal duration of the visual scanning event, in seconds. Default is 0.1 seconds.
         """
-        self.visual_scanning = VisualScanningEvent(
-            self.data_object,
-            self.unavailable_indices,
-            min_velocity_threshold,
-            minimal_duration,
-        )
-        self.visual_scanning.initialize()
+        if not isinstance(self.data_object, EmptyData):
+            self.visual_scanning = VisualScanningEvent(
+                self.data_object,
+                self.unavailable_indices,
+                min_velocity_threshold,
+                minimal_duration,
+            )
+            self.visual_scanning.initialize()
 
-        # Remove frames where visual scanning events are detected
-        self.set_unavailable_frames(self.visual_scanning)
-        # Also remove all frames where the velocity is above threshold, as these frames are not available for the
-        # detection of other events. Please note that these frames might not be part of a visual scanning event if the
-        # velocity is not maintained for at least minimal_duration.
-        self.fast_frame_indices = np.where(
-            np.abs(self.data_object.gaze_angular_velocity) > self.visual_scanning.min_velocity_threshold
-        )[0]
-        self.unavailable_indices[self.fast_frame_indices] = True
+            # Remove frames where visual scanning events are detected
+            self.set_unavailable_frames(self.visual_scanning)
+            # Also remove all frames where the velocity is above threshold, as these frames are not available for the
+            # detection of other events. Please note that these frames might not be part of a visual scanning event if the
+            # velocity is not maintained for at least minimal_duration.
+            self.fast_frame_indices = np.where(
+                np.abs(self.data_object.gaze_angular_velocity) > self.visual_scanning.min_velocity_threshold
+            )[0]
+            self.unavailable_indices[self.fast_frame_indices] = True
 
     def detect_fixation_and_smooth_pursuit_sequences(
         self,
@@ -233,42 +238,57 @@ class GazeBehaviorIdentifier:
             are taken from Larsson et al. (2015), but they should be modified to fit your experimental setup
             (acquisition frequency and task).
         """
-        self.inter_saccadic_sequences = InterSaccadicEvent(
-            self.data_object,
-            self.unavailable_indices,
-            inter_saccade_minimal_duration,
-            window_duration,
-            window_overlap,
-            eta_p,
-            eta_d,
-            eta_cd,
-            eta_pd,
-            eta_max_fixation,
-            eta_min_smooth_pursuit,
-            phi,
-            main_movement_axis,
-        )
-        self.inter_saccadic_sequences.initialize()
+        if not isinstance(self.data_object, EmptyData):
+            self.inter_saccadic_sequences = InterSaccadicEvent(
+                self.data_object,
+                self.unavailable_indices,
+                inter_saccade_minimal_duration,
+                window_duration,
+                window_overlap,
+                eta_p,
+                eta_d,
+                eta_cd,
+                eta_pd,
+                eta_max_fixation,
+                eta_min_smooth_pursuit,
+                phi,
+                main_movement_axis,
+            )
+            self.inter_saccadic_sequences.initialize()
 
-        self.fixation = FixationEvent(
-            self.data_object,
-            self.unavailable_indices,
-            self.inter_saccadic_sequences.fixation_indices,
-            fixation_minimal_duration,
-        )
-        self.fixation.initialize()
+            self.fixation = FixationEvent(
+                self.data_object,
+                self.unavailable_indices,
+                self.inter_saccadic_sequences.fixation_indices,
+                fixation_minimal_duration,
+            )
+            self.fixation.initialize()
 
-        self.smooth_pursuit = SmoothPursuitEvent(
-            self.data_object,
-            self.unavailable_indices,
-            self.inter_saccadic_sequences.smooth_pursuit_indices,
-            smooth_pursuit_minimal_duration,
-        )
-        self.smooth_pursuit.initialize()
-        self.inter_saccadic_sequences.finalize(self.fixation.sequences, self.smooth_pursuit.sequences)
+            self.smooth_pursuit = SmoothPursuitEvent(
+                self.data_object,
+                self.unavailable_indices,
+                self.inter_saccadic_sequences.smooth_pursuit_indices,
+                smooth_pursuit_minimal_duration,
+            )
+            self.smooth_pursuit.initialize()
+            self.inter_saccadic_sequences.finalize(self.fixation.sequences, self.smooth_pursuit.sequences)
 
-        self.set_unavailable_frames(self.fixation)
-        self.set_unavailable_frames(self.smooth_pursuit)
+            self.set_unavailable_frames(self.fixation)
+            self.set_unavailable_frames(self.smooth_pursuit)
+
+    def _get_all_sequences(self):
+        sequences = []
+        if isinstance(self.blink, BlinkEvent):
+            sequences += self.blink.sequences
+        if isinstance(self.saccade, SaccadeEvent):
+            sequences += self.saccade.sequences
+        if isinstance(self.visual_scanning, VisualScanningEvent):
+            sequences += self.visual_scanning.sequences
+        if isinstance(self.fixation, FixationEvent):
+            sequences += self.fixation.sequences
+        if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
+            sequences += self.smooth_pursuit.sequences
+        return sequences
 
     @property
     def unidentified_indices(self):
@@ -282,13 +302,8 @@ class GazeBehaviorIdentifier:
             unidentified_indices = np.ones(
                 (self.data_object.time_vector.shape[0]), dtype=bool
             )  # Initialize as all frames identified
-            for sequence in (
-                self.blink.sequences
-                + self.saccade.sequences
-                + self.visual_scanning.sequences
-                + self.fixation.sequences
-                + self.smooth_pursuit.sequences
-            ):
+
+            for sequence in self._get_all_sequences():
                 if len(sequence) != 0:
                     unidentified_indices[sequence] = False  # Mark identified frames as False
 
@@ -300,34 +315,31 @@ class GazeBehaviorIdentifier:
         Update the identified frames based on the identified sequences.
         This is useful to avoid fast and invalid frames that were previously accounted.
         """
-        identified_indices = np.empty((self.data_object.time_vector.shape[0],), dtype=bool)
-        identified_indices.fill(False)
-        for sequence in (
-            self.blink.sequences
-            + self.saccade.sequences
-            + self.visual_scanning.sequences
-            + self.fixation.sequences
-            + self.smooth_pursuit.sequences
-        ):
-            if len(sequence) != 0:
-                identified_indices[sequence] = True  # Mark identified frames as True
+        if isinstance(self.data_object, EmptyData):
+            return np.empty(0, dtype=bool)
+        else:
+            identified_indices = np.empty((self.data_object.time_vector.shape[0],), dtype=bool)
+            identified_indices.fill(False)
+            for sequence in self._get_all_sequences():
+                if len(sequence) != 0:
+                    identified_indices[sequence] = True  # Mark identified frames as True
 
-        return identified_indices
+            return identified_indices
 
     def identified_ratio(self):
         """
         Get the proportion of the trail when it was possible to identify a gaze behavior.
         """
         identified_ratio = 0
-        if self.blink is not None:
+        if isinstance(self.blink, BlinkEvent):
             identified_ratio += self.blink.ratio()
-        if self.saccade is not None:
+        if isinstance(self.saccade, SaccadeEvent):
             identified_ratio += self.saccade.ratio()
-        if self.visual_scanning is not None:
+        if isinstance(self.visual_scanning, VisualScanningEvent):
             identified_ratio += self.visual_scanning.ratio()
-        if self.fixation is not None:
+        if isinstance(self.fixation, FixationEvent):
             identified_ratio += self.fixation.ratio()
-        if self.smooth_pursuit is not None:
+        if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
             identified_ratio += self.smooth_pursuit.ratio()
         return identified_ratio
 
@@ -343,15 +355,15 @@ class GazeBehaviorIdentifier:
         Get all sequences identified in the data object.
         """
         sequences = []
-        if self.blink is not None:
+        if isinstance(self.blink, BlinkEvent):
             sequences += self.blink.sequences
-        if self.saccade is not None:
+        if isinstance(self.saccade, SaccadeEvent):
             sequences += self.saccade.sequences
-        if self.visual_scanning is not None:
+        if isinstance(self.visual_scanning, VisualScanningEvent):
             sequences += self.visual_scanning.sequences
-        if self.fixation is not None:
+        if isinstance(self.fixation, FixationEvent):
             sequences += self.fixation.sequences
-        if self.smooth_pursuit is not None:
+        if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
             sequences += self.smooth_pursuit.sequences
         return sequences
 
@@ -361,18 +373,18 @@ class GazeBehaviorIdentifier:
         sequences as each frame can only be part of one sequence (except invalid and blink).
         """
         # Blinks and invalid data must not overlap with any other sequences
-        if self.blink is not None:
+        if isinstance(self.blink, BlinkEvent):
             for blink in self.blink.sequences + self.invalid.sequences:
                 sequences = []
-                if self.saccade is not None:
+                if isinstance(self.saccade, SaccadeEvent):
                     sequences += self.saccade.sequences
-                if self.visual_scanning is not None:
+                if isinstance(self.visual_scanning, VisualScanningEvent):
                     sequences += self.visual_scanning.sequences
-                if self.inter_saccadic_sequences is not None:
+                if isinstance(self.inter_saccadic_sequences, InterSaccadicEvent):
                     sequences += self.inter_saccadic_sequences.sequences
-                if self.fixation is not None:
+                if isinstance(self.fixation, FixationEvent):
                     sequences += self.fixation.sequences
-                if self.smooth_pursuit is not None:
+                if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
                     sequences += self.smooth_pursuit.sequences
                 for sequence in sequences:
                     if any(item in blink for item in sequence):
@@ -382,16 +394,16 @@ class GazeBehaviorIdentifier:
                         )
 
         # Saccades, visual scanning, fixations, and smooth pursuits must not overlap with each other
-        if self.saccade is not None:
+        if isinstance(self.saccade, SaccadeEvent):
             for saccade in self.saccade.sequences:
                 sequences = []
-                if self.visual_scanning is not None:
+                if isinstance(self.visual_scanning, VisualScanningEvent):
                     sequences += self.visual_scanning.sequences
-                if self.inter_saccadic_sequences is not None:
+                if isinstance(self.inter_saccadic_sequences, InterSaccadicEvent):
                     sequences += self.inter_saccadic_sequences.sequences
-                if self.fixation is not None:
+                if isinstance(self.fixation, FixationEvent):
                     sequences += self.fixation.sequences
-                if self.smooth_pursuit is not None:
+                if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
                     sequences += self.smooth_pursuit.sequences
                 for sequence in sequences:
                     if any(item in saccade for item in sequence):
@@ -400,14 +412,14 @@ class GazeBehaviorIdentifier:
                             "This should not happen, please contact the developer."
                         )
 
-        if self.visual_scanning is not None:
+        if isinstance(self.visual_scanning, VisualScanningEvent):
             for visual_scanning in self.visual_scanning.sequences:
                 sequences = []
-                if self.inter_saccadic_sequences is not None:
+                if isinstance(self.inter_saccadic_sequences, InterSaccadicEvent):
                     sequences += self.inter_saccadic_sequences.sequences
-                if self.fixation is not None:
+                if isinstance(self.fixation, FixationEvent):
                     sequences += self.fixation.sequences
-                if self.smooth_pursuit is not None:
+                if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
                     sequences += self.smooth_pursuit.sequences
                 for sequence in sequences:
                     if any(item in visual_scanning for item in sequence):
@@ -416,9 +428,9 @@ class GazeBehaviorIdentifier:
                             "This should not happen, please contact the developer."
                         )
 
-        if self.fixation is not None:
+        if isinstance(self.fixation, FixationEvent):
             for fixation in self.fixation.sequences:
-                if self.smooth_pursuit is not None:
+                if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
                     for sequence in self.smooth_pursuit.sequences:
                         if any(item in fixation for item in sequence):
                             raise RuntimeError(
@@ -427,7 +439,7 @@ class GazeBehaviorIdentifier:
                             )
 
         # Check that inter-saccadic sequences are all fixations, smooth pursuits, or unknown sequences
-        if self.fixation is not None and self.smooth_pursuit is not None:
+        if isinstance(self.fixation, FixationEvent) and isinstance(self.smooth_pursuit, SmoothPursuitEvent):
             if (len(self.fixation.sequences) + len(self.smooth_pursuit.sequences)) > len(
                 self.inter_saccadic_sequences.sequences
             ):
@@ -467,9 +479,14 @@ class GazeBehaviorIdentifier:
         """
         The metrics are computed at the end for each event type to allow skipping the initialization of the Events.
         """
-        self.saccade.measure_saccade_amplitude()
-        self.fixation.measure_search_rate()
-        self.smooth_pursuit.measure_smooth_pursuit_trajectory()
+        if isinstance(self.saccade, SaccadeEvent):
+            self.saccade.measure_saccade_amplitude()
+
+        if isinstance(self.inter_saccadic_sequences, InterSaccadicEvent):
+            if isinstance(self.fixation, FixationEvent):
+                self.fixation.measure_search_rate()
+            if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
+                self.smooth_pursuit.measure_smooth_pursuit_trajectory()
 
     def finalize(self):
         self.validate_sequences()
@@ -481,12 +498,18 @@ class GazeBehaviorIdentifier:
     ) -> tuple[str, int, int]:
 
         for sequence_type, sequence_list in (
-            ("Blink", self.blink.sequences if self.blink is not None else []),
-            ("Invalid", self.invalid.sequences if self.invalid is not None else []),
-            ("Saccade", self.saccade.sequences if self.saccade is not None else []),
-            ("Visual scanning", self.visual_scanning.sequences if self.visual_scanning is not None else []),
-            ("Fixation", self.fixation.sequences if self.fixation is not None else []),
-            ("Smooth pursuit", self.smooth_pursuit.sequences if self.smooth_pursuit is not None else []),
+            ("Blink", self.blink.sequences if isinstance(self.blink, BlinkEvent) else []),
+            ("Invalid", self.invalid.sequences if isinstance(self.invalid, InvalidEvent) else []),
+            ("Saccade", self.saccade.sequences if isinstance(self.saccade, SaccadeEvent) else []),
+            (
+                "Visual scanning",
+                self.visual_scanning.sequences if isinstance(self.visual_scanning, VisualScanningEvent) else [],
+            ),
+            ("Fixation", self.fixation.sequences if isinstance(self.fixation, FixationEvent) else []),
+            (
+                "Smooth pursuit",
+                self.smooth_pursuit.sequences if isinstance(self.smooth_pursuit, SmoothPursuitEvent) else [],
+            ),
         ):
             for sequence in sequence_list:
                 beginning_time = time_vector[sequence[0]]
@@ -506,86 +529,94 @@ class GazeBehaviorIdentifier:
 
     def _get_a_reduced_gaze_behavior_identifier(self, time_range: TimeRange) -> Self | None:
 
-        nb_frames = len(
-            np.where(
-                np.logical_and(
-                    self.data_object.time_vector >= time_range.min_time,
-                    self.data_object.time_vector <= time_range.max_time,
-                )
-            )[0]
-        )
-        if nb_frames < 3:
-            reduced_data_object = EmptyData()
+        if isinstance(self.data_object, EmptyData):
+            return EmptyData()
         else:
-            # Build a reduced data object based on the time range
-            reduced_data_object = ReducedData(
-                self.data_object.dt,
-                self.data_object.time_vector,
-                self.data_object.right_eye_openness,
-                self.data_object.left_eye_openness,
-                self.data_object.eye_direction,
-                self.data_object.head_angles,
-                self.data_object.gaze_direction,
-                self.data_object.head_angular_velocity,
-                self.data_object.head_velocity_norm,
-                self.data_object.data_invalidity,
-                time_range,
+            nb_frames = len(
+                np.where(
+                    np.logical_and(
+                        self.data_object.time_vector >= time_range.min_time,
+                        self.data_object.time_vector <= time_range.max_time,
+                    )
+                )[0]
+            )
+            if nb_frames < 3:
+                reduced_data_object = EmptyData()
+            else:
+                # Build a reduced data object based on the time range
+                reduced_data_object = ReducedData(
+                    self.data_object.dt,
+                    self.data_object.time_vector,
+                    self.data_object.right_eye_openness,
+                    self.data_object.left_eye_openness,
+                    self.data_object.eye_direction,
+                    self.data_object.head_angles,
+                    self.data_object.gaze_direction,
+                    self.data_object.head_angular_velocity,
+                    self.data_object.head_velocity_norm,
+                    self.data_object.data_invalidity,
+                    time_range,
+                )
+
+            # Build a reduced GazeBehaviorIdentifier
+            reduced_gaze_behavior_identifier = GazeBehaviorIdentifier(reduced_data_object)
+
+            # Blink
+            reduced_gaze_behavior_identifier.blink = BlinkEvent(reduced_data_object).from_sequences(
+                get_sequences_in_range(self.data_object.time_vector, time_range, self.blink.sequences)
             )
 
-        # Build a reduced GazeBehaviorIdentifier
-        reduced_gaze_behavior_identifier = GazeBehaviorIdentifier(reduced_data_object)
+            # Invalid
+            reduced_gaze_behavior_identifier.invalid = InvalidEvent(reduced_data_object).from_sequences(
+                get_sequences_in_range(self.data_object.time_vector, time_range, self.invalid.sequences)
+            )
 
-        # Blink
-        reduced_gaze_behavior_identifier.blink = BlinkEvent(reduced_data_object).from_sequences(
-            get_sequences_in_range(self.data_object.time_vector, time_range, self.blink.sequences)
-        )
+            # Saccade
+            reduced_gaze_behavior_identifier.saccade = SaccadeEvent(reduced_data_object).from_sequences(
+                get_sequences_in_range(self.data_object.time_vector, time_range, self.saccade.sequences)
+            )
 
-        # Invalid
-        reduced_gaze_behavior_identifier.invalid = InvalidEvent(reduced_data_object).from_sequences(
-            get_sequences_in_range(self.data_object.time_vector, time_range, self.invalid.sequences)
-        )
+            # Visual Scanning
+            reduced_gaze_behavior_identifier.visual_scanning = VisualScanningEvent(reduced_data_object).from_sequences(
+                get_sequences_in_range(self.data_object.time_vector, time_range, self.visual_scanning.sequences)
+            )
 
-        # Saccade
-        reduced_gaze_behavior_identifier.saccade = SaccadeEvent(reduced_data_object).from_sequences(
-            get_sequences_in_range(self.data_object.time_vector, time_range, self.saccade.sequences)
-        )
+            # Inter-saccadic
+            reduced_gaze_behavior_identifier.inter_saccadic_sequences = InterSaccadicEvent(
+                reduced_data_object
+            ).from_sequences(
+                get_sequences_in_range(
+                    self.data_object.time_vector, time_range, self.inter_saccadic_sequences.sequences
+                )
+            )
 
-        # Visual Scanning
-        reduced_gaze_behavior_identifier.visual_scanning = VisualScanningEvent(reduced_data_object).from_sequences(
-            get_sequences_in_range(self.data_object.time_vector, time_range, self.visual_scanning.sequences)
-        )
+            # Fixation
+            reduced_gaze_behavior_identifier.fixation = FixationEvent(reduced_data_object).from_sequences(
+                get_sequences_in_range(self.data_object.time_vector, time_range, self.fixation.sequences)
+            )
 
-        # Inter-saccadic
-        reduced_gaze_behavior_identifier.inter_saccadic_sequences = InterSaccadicEvent(
-            reduced_data_object
-        ).from_sequences(
-            get_sequences_in_range(self.data_object.time_vector, time_range, self.inter_saccadic_sequences.sequences)
-        )
+            # Smooth Pursuit
+            reduced_gaze_behavior_identifier.smooth_pursuit = SmoothPursuitEvent(reduced_data_object).from_sequences(
+                get_sequences_in_range(self.data_object.time_vector, time_range, self.smooth_pursuit.sequences)
+            )
 
-        # Fixation
-        reduced_gaze_behavior_identifier.fixation = FixationEvent(reduced_data_object).from_sequences(
-            get_sequences_in_range(self.data_object.time_vector, time_range, self.fixation.sequences)
-        )
+            # Fast frame indices
+            first_index_in_old_time_vector = time_range.get_indices(self.data_object.time_vector)
+            if first_index_in_old_time_vector.shape[0] == 0:
+                reduced_gaze_behavior_identifier.fast_frame_indices = np.array([], dtype=int)
+            else:
+                fast_frame_indices = []
+                for i in self.fast_frame_indices:
+                    if i in time_range.get_indices(self.data_object.time_vector):
+                        fast_frame_indices += [int(i)]
+                reduced_gaze_behavior_identifier.fast_frame_indices = (
+                    np.array(fast_frame_indices) - first_index_in_old_time_vector[0]
+                )
 
-        # Smooth Pursuit
-        reduced_gaze_behavior_identifier.smooth_pursuit = SmoothPursuitEvent(reduced_data_object).from_sequences(
-            get_sequences_in_range(self.data_object.time_vector, time_range, self.smooth_pursuit.sequences)
-        )
+            # Finalize
+            reduced_gaze_behavior_identifier.finalize()
 
-        # Fast frame indices
-        first_index_in_old_time_vector = time_range.get_indices(self.data_object.time_vector)[0]
-        fast_frame_indices = []
-        for i in self.fast_frame_indices:
-            if i in time_range.get_indices(self.data_object.time_vector):
-                fast_frame_indices += [int(i)]
-        reduced_gaze_behavior_identifier.fast_frame_indices = (
-            np.array(fast_frame_indices) - first_index_in_old_time_vector
-        )
-
-        # Finalize
-        reduced_gaze_behavior_identifier.finalize()
-
-        return reduced_gaze_behavior_identifier
+            return reduced_gaze_behavior_identifier
 
     def split(
         self, split_timings: list[float], event_at_split_handling: ErrorType = ErrorType.PRINT
@@ -612,21 +643,24 @@ class GazeBehaviorIdentifier:
                 "The GazeBehaviorIdentifier must be finalized before splitting. Please call finalize() first."
             )
 
-        gaze_behavior_identifiers = []
-        beginning_time = self.data_object.time_vector[0]
-        for timing in split_timings:
-            event_at_split, end_time, new_beginning_time = self._get_event_at_split_timing(
-                timing, self.data_object.time_vector, self.data_object.dt, event_at_split_handling
-            )
-            time_range = TimeRange(beginning_time, end_time + 1e-6)
+        if isinstance(self.data_object, EmptyData):
+            gaze_behavior_identifiers = [GazeBehaviorIdentifier(EmptyData()) for _ in range(len(split_timings) + 1)]
+        else:
+            gaze_behavior_identifiers = []
+            beginning_time = self.data_object.time_vector[0]
+            for timing in split_timings:
+                event_at_split, end_time, new_beginning_time = self._get_event_at_split_timing(
+                    timing, self.data_object.time_vector, self.data_object.dt, event_at_split_handling
+                )
+                time_range = TimeRange(beginning_time, end_time + 1e-6)
+                reduced_gaze_behavior_identifier = self._get_a_reduced_gaze_behavior_identifier(time_range)
+                gaze_behavior_identifiers += [reduced_gaze_behavior_identifier]
+
+                beginning_time = new_beginning_time
+
+            time_range = TimeRange(beginning_time, self.data_object.time_vector[-1])
             reduced_gaze_behavior_identifier = self._get_a_reduced_gaze_behavior_identifier(time_range)
             gaze_behavior_identifiers += [reduced_gaze_behavior_identifier]
-
-            beginning_time = new_beginning_time
-
-        time_range = TimeRange(beginning_time, self.data_object.time_vector[-1])
-        reduced_gaze_behavior_identifier = self._get_a_reduced_gaze_behavior_identifier(time_range)
-        gaze_behavior_identifiers += [reduced_gaze_behavior_identifier]
 
         return gaze_behavior_identifiers
 
@@ -644,18 +678,21 @@ class GazeBehaviorIdentifier:
         ax.set_title("Detected gaze behaviors")
 
         # Plot the gaze vector and the identified sequences
+        if isinstance(self.data_object, EmptyData):
+            raise RuntimeError(f"Plotting of EmptyData not possible.")
+
         self.data_object.plot_gaze_vector(ax=ax)
-        if self.invalid is not None:
+        if isinstance(self.invalid, InvalidEvent):
             self.invalid.add_sequence_to_plot(ax=ax)
-        if self.blink is not None:
+        if isinstance(self.blink, BlinkEvent):
             self.blink.add_sequence_to_plot(ax=ax)
-        if self.saccade is not None:
+        if isinstance(self.saccade, SaccadeEvent):
             self.saccade.add_sequence_to_plot(ax=ax)
-        if self.visual_scanning is not None:
+        if isinstance(self.visual_scanning, VisualScanningEvent):
             self.visual_scanning.add_sequence_to_plot(ax=ax)
-        if self.fixation is not None:
+        if isinstance(self.fixation, FixationEvent):
             self.fixation.add_sequence_to_plot(ax=ax)
-        if self.smooth_pursuit is not None:
+        if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
             self.smooth_pursuit.add_sequence_to_plot(ax=ax)
 
         ax.set_xlim((self.data_object.time_vector[0], self.data_object.time_vector[-1]))
@@ -682,20 +719,28 @@ class GazeBehaviorIdentifier:
 
         import pyorerun
 
+        if isinstance(self.data_object, EmptyData):
+            raise RuntimeError(f"Animation of EmptyData not possible.")
+
         # Setting the gaze end point color based on the identified event in progress
         colors_timeseries = np.zeros((1, self.data_object.nb_frames, 3))
         # Initialize everything to black
         colors_timeseries[0, :, :] = format_color_to_rgb("black")
-        for sequence in self.blink.sequences:
-            colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:green")
-        for sequence in self.saccade.sequences:
-            colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:blue")
-        for sequence in self.visual_scanning.sequences:
-            colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:pink")
-        for sequence in self.fixation.sequences:
-            colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:purple")
-        for sequence in self.smooth_pursuit.sequences:
-            colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:orange")
+        if isinstance(self.blink, BlinkEvent):
+            for sequence in self.blink.sequences:
+                colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:green")
+        if isinstance(self.saccade, SaccadeEvent):
+            for sequence in self.saccade.sequences:
+                colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:blue")
+        if isinstance(self.visual_scanning, VisualScanningEvent):
+            for sequence in self.visual_scanning.sequences:
+                colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:pink")
+        if isinstance(self.fixation, FixationEvent):
+            for sequence in self.fixation.sequences:
+                colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:purple")
+        if isinstance(self.smooth_pursuit, SmoothPursuitEvent):
+            for sequence in self.smooth_pursuit.sequences:
+                colors_timeseries[0, sequence, :] = format_color_to_rgb("tab:orange")
 
         # loading biorbd model
         current_path = Path(__file__).parent.as_posix()
@@ -743,12 +788,16 @@ class GazeBehaviorIdentifier:
             )
 
         # Collect results from each event type
-        blink_results = self.blink.get_results() if self.blink is not None else {}
-        invalid_results = self.invalid.get_results() if self.invalid is not None else {}
-        saccade_results = self.saccade.get_results() if self.saccade is not None else {}
-        visual_scanning_results = self.visual_scanning.get_results() if self.visual_scanning is not None else {}
-        fixation_results = self.fixation.get_results() if self.fixation is not None else {}
-        smooth_pursuit_results = self.smooth_pursuit.get_results() if self.smooth_pursuit is not None else {}
+        blink_results = self.blink.get_results() if isinstance(self.blink, BlinkEvent) else {}
+        invalid_results = self.invalid.get_results() if isinstance(self.invalid, InvalidEvent) else {}
+        saccade_results = self.saccade.get_results() if isinstance(self.saccade, SaccadeEvent) else {}
+        visual_scanning_results = (
+            self.visual_scanning.get_results() if isinstance(self.visual_scanning, VisualScanningEvent) else {}
+        )
+        fixation_results = self.fixation.get_results() if isinstance(self.fixation, FixationEvent) else {}
+        smooth_pursuit_results = (
+            self.smooth_pursuit.get_results() if isinstance(self.smooth_pursuit, SmoothPursuitEvent) else {}
+        )
 
         if isinstance(self.data_object, EmptyData):
             head_velocity_norm = None

@@ -8,6 +8,7 @@ after splitting).
 import numpy as np
 import numpy.testing as npt
 import pytest
+from matplotlib import pyplot as plt
 
 from eyedentify3d import ReducedData, GazeBehaviorIdentifier
 from eyedentify3d.identification.saccade import SaccadeEvent
@@ -245,3 +246,26 @@ def test_trial_without_any_saccade():
 
     assert saccade.sequences == []
     npt.assert_array_equal(saccade.frame_indices, np.array([], dtype=int))
+
+
+def test_plot_trial_without_any_inter_saccadic_sequence():
+    """
+    Test that the inter-saccadic sequences can be plotted when there is no inter-saccadic sequence in the trial (i.e.,
+    the whole trial is a visual scanning event, so there are no Larsson criteria to plot).
+    """
+    data_object = build_data_object([("visual_scanning", 60)])
+    gaze_behavior_identifier = identify_behaviors(data_object)
+    inter_saccadic_sequences = gaze_behavior_identifier.inter_saccadic_sequences
+
+    assert inter_saccadic_sequences.sequences == []
+    assert inter_saccadic_sequences.criteria_sequences == []
+
+    # No criteria are added to the plot since there is no inter-saccadic sequence
+    _, ax = plt.subplots(1, 1)
+    inter_saccadic_sequences.add_criteria_to_plot(ax)
+    assert len(ax.lines) == 0
+
+    # The full figure can still be generated
+    fig = inter_saccadic_sequences.plot(live_show=False)
+    assert fig is not None
+    plt.close("all")
