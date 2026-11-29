@@ -680,13 +680,7 @@ class GazeBehaviorIdentifier:
         Animate the head (3 rotations) and eye (2 rotations) movements.
         """
 
-        try:
-            import pyorerun
-        except ImportError:
-            raise ImportError(
-                "The pyorerun package is required to animate the gaze behaviors. Please install it using "
-                "'conda install -c conda-forge pyorerun'."
-            )
+        import pyorerun
 
         # Setting the gaze end point color based on the identified event in progress
         colors_timeseries = np.zeros((1, self.data_object.nb_frames, 3))

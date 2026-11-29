@@ -12,10 +12,24 @@ The easiest way to install `EyeDentify3D` is to use pip:
 pip install eyedentify3d
 ```
 
+To use `GazeBehaviorIdentifier.animate()`, you will also need:
+```bash
+pip install --no-deps git+https://github.com/EveCharbie/pyorerun.git
+```
+
 If you prefer to install from source, you can clone the repository and create a conda environment with the required dependencies:
 ```bash
+git clone --recurse-submodules https://github.com/EveCharbie/EyeDentify3d.git
+cd EyeDentify3d
 conda env create -f environment.yml
+conda activate eyedentify3d
 ```
+
+To use `GazeBehaviorIdentifier.animate()`, also install the pyorerun submodule (its dependencies come from the conda environment):
+```bash
+pip install --no-deps -e external/pyorerun
+```
+On Linux, rerun may also need some system libraries; see `external/pyorerun/README.md` ("On Linux").
 
 ## Documentation
 You can find the paper accompanying our JOSS submission [here](paper/paper.pdf) and a deeper documentation of the 
