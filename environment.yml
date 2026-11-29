@@ -6,12 +6,18 @@ dependencies:
   - biorbd=1.11.2
   - numpy
   - scipy
-  - matplotlib
-  - pandas
-  - pingouin
+  - matplotlib=3.8
+  - pandas=2.3.1
+  - pingouin=0.6
   - pytest
   - pytest-cov
   - codecov
   - black
-  - pandas
+  - rerun-sdk=0.21.0
+  - ezc3d
+  - trimesh
+  - tk
+  - imageio
+  - imageio-ffmpeg
+  - biorbd>=1.10.5
 

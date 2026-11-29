@@ -717,13 +717,7 @@ class GazeBehaviorIdentifier:
         Animate the head (3 rotations) and eye (2 rotations) movements.
         """
 
-        try:
-            import pyorerun
-        except ImportError:
-            raise ImportError(
-                "The pyorerun package is required to animate the gaze behaviors. Please install it using "
-                "'conda install -c conda-forge pyorerun'."
-            )
+        import pyorerun
 
         if isinstance(self.data_object, EmptyData):
             raise RuntimeError(f"Animation of EmptyData not possible.")
